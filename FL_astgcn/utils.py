@@ -45,7 +45,6 @@ def load_traffic_data(
     df = pd.read_csv(vel_csv_path, header=None)
     data = df.values
 
-    # --- FEDERATED SPLIT (temporal) ---
     if client_id is not None and num_clients is not None:
         chunk = len(data) // num_clients
         start = client_id * chunk

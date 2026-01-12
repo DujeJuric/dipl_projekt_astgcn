@@ -3,26 +3,7 @@ import torch.nn as nn
 import numpy as np
 from model import make_model
 from utils import load_traffic_data, load_graph_data, scaled_Laplacian, get_chebyshev_polynomials
-
-
-DEVICE = torch.device("cuda" if torch.cuda.is_available() else "cpu")
-DATA_PATH = "data/vel.csv"
-ADJ_PATH = "data/adj.npz"
-
-BATCH_SIZE = 64
-EPOCHS = 2
-LEARNING_RATE = 0.001
-
-NUM_NODES = 228       # Broj senzora
-LEN_INPUT = 12        # Duljina povijesti (12 * 5min = 1 sat)
-NUM_FOR_PREDICT = 12  # Duljina predviđanja (12 * 5min = 1 sat)
-NB_BLOCK = 1          # Broj ASTGCN blokova
-IN_CHANNELS = 1       # Samo jedna značajka (brzina)
-K = 1                 # Chebyshev order
-NB_CHEV_FILTER = 16
-NB_TIME_FILTER = 16
-TIME_STRIDES = 1
-
+from config import *
 
 adj_mx = load_graph_data(ADJ_PATH)
 L_tilde = scaled_Laplacian(adj_mx)

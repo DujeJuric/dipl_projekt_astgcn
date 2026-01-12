@@ -2,20 +2,7 @@ import flwr as fl
 import torch
 from model import make_model
 from utils import load_graph_data, scaled_Laplacian, get_chebyshev_polynomials
-
-# ---- ASTGCN PARAMETRI ----
-DEVICE = torch.device("cpu")
-
-NUM_NODES = 228
-LEN_INPUT = 12
-NUM_FOR_PREDICT = 12
-NB_BLOCK = 1
-IN_CHANNELS = 1
-K = 1
-NB_CHEV_FILTER = 16
-NB_TIME_FILTER = 16
-TIME_STRIDES = 1
-ADJ_PATH = "data/adj.npz"
+from config import *
 
 NUM_ROUNDS = 5
 
@@ -52,7 +39,6 @@ class SaveFinalModelStrategy(fl.server.strategy.FedAvg):
 
         return aggregated
 
-# ---- pokretanje servera ----
 strategy = SaveFinalModelStrategy(
     fraction_fit=1.0,
     fraction_evaluate=1.0,

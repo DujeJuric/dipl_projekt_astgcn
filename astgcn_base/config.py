@@ -1,28 +1,23 @@
 import torch
 
-# --- STAZA DO PODATAKA ---
-DATA_PATH = "data/vel.csv"
-ADJ_PATH = "data/adj.npz"
+DATA_PATH = "data/vel.csv"   # csv putanja do podataka
+ADJ_PATH = "data/adj.npz"    # putanja do matrice susjedstva
 
-# --- UREĐAJ ---
-DEVICE = torch.device("cuda" if torch.cuda.is_available() else "cpu")
+DEVICE = torch.device("cuda" if torch.cuda.is_available() else "cpu")  
 
-# --- PARAMETRI TRENIRANJA ---
-BATCH_SIZE = 64
-EPOCHS = 20           # Vrati na 20-50 za pravo učenje, 2 za brzi test
-LEARNING_RATE = 0.001
+BATCH_SIZE = 64        
+EPOCHS = 20          
+LEARNING_RATE = 0.001 
 
-# --- PARAMETRI MODELA (ASTGCN Arhitektura) ---
-# Ovi parametri moraju biti ISTI kod treniranja i testiranja!
-NUM_NODES = 228       # Broj senzora (PeMSD7)
-LEN_INPUT = 12        # Povijest (12 * 5min = 1 sat)
-NUM_FOR_PREDICT = 12  # Budućnost (12 * 5min = 1 sat)
-IN_CHANNELS = 1       # Brzina
+NUM_NODES = 228       # Broj čvorova u grafu
+LEN_INPUT = 12        # Duljina ulaznog vremenskog prozora, 12 * 5min = 1 sat
+NUM_FOR_PREDICT = 12  # Duljina izlaznog vremenskog prozora za predviđanje, 12 * 5min = 1 sat
+IN_CHANNELS = 1       # Broj ulaza po čvoru
 
-# Ako koristiš "Turbo mod" za testiranje, smanji ove brojeve.
-# Za pravi diplomski rad, vrati ih na originalne (Block=2, K=3, Filters=64)
-NB_BLOCK = 2          
-K = 3                 
-NB_CHEV_FILTER = 64
-NB_TIME_FILTER = 64
-TIME_STRIDES = 1
+NB_BLOCK = 2          # Broj ASTGCN blokova
+K = 3                 # Red Chebyshev polinoma 
+NB_CHEV_FILTER = 64   # Broj filtera u graf konvoluciji 
+NB_TIME_FILTER = 64   # Broj filtera u vremenskoj konvoluciji 
+TIME_STRIDES = 1      # Stride u vremenskoj konvoluciji
+
+

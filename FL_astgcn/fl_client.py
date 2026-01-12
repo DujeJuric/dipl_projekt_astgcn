@@ -3,37 +3,20 @@ import torch
 import torch.nn as nn
 from model import make_model
 from utils import load_traffic_data, load_graph_data, scaled_Laplacian, get_chebyshev_polynomials
+from config import *
 
-# ---- PARAMETRI ----
-DEVICE = torch.device("cuda" if torch.cuda.is_available() else "cpu")
-DATA_PATH = "data/vel.csv"
-ADJ_PATH = "data/adj.npz"
 
 NUM_CLIENTS = 3
-BATCH_SIZE = 64
-LEARNING_RATE = 0.001
-
-NUM_NODES = 228
-LEN_INPUT = 12
-NUM_FOR_PREDICT = 12
-NB_BLOCK = 1
-IN_CHANNELS = 1
-K = 1
-NB_CHEV_FILTER = 16
-NB_TIME_FILTER = 16
-TIME_STRIDES = 1
 
 class ASTGCNClient(fl.client.NumPyClient):
     def __init__(self, cid):
         self.device = DEVICE
 
-        # ---- GRAF ----
         adj = load_graph_data(ADJ_PATH)
         L = scaled_Laplacian(adj)
         cheb = get_chebyshev_polynomials(L, K)
         cheb = [torch.FloatTensor(c).to(self.device) for c in cheb]
 
-        # ---- MODEL ----
         self.net = make_model(
             self.device, NB_BLOCK, IN_CHANNELS, K,
             NB_CHEV_FILTER, NB_TIME_FILTER,
@@ -41,7 +24,6 @@ class ASTGCNClient(fl.client.NumPyClient):
             NUM_FOR_PREDICT, LEN_INPUT, NUM_NODES
         ).to(self.device)
 
-        # ---- PODACI ----
         self.train_loader, self.test_loader, _, _ = load_traffic_data(
             DATA_PATH,
             BATCH_SIZE,

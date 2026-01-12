@@ -4,25 +4,9 @@ import matplotlib.pyplot as plt
 from sklearn.metrics import mean_absolute_error, mean_squared_error
 from model import make_model
 from utils import load_traffic_data, load_graph_data, scaled_Laplacian, get_chebyshev_polynomials
+from config import *
 
 MODEL_PATH = "astgcn_model.pth"
-DEVICE = torch.device("cuda" if torch.cuda.is_available() else "cpu")
-DATA_PATH = "data/vel.csv"
-ADJ_PATH = "data/adj.npz"
-
-BATCH_SIZE = 64
-EPOCHS = 2
-LEARNING_RATE = 0.001
-
-NUM_NODES = 228     
-LEN_INPUT = 12        
-NUM_FOR_PREDICT = 12  
-NB_BLOCK = 1         
-IN_CHANNELS = 1     
-K = 1                
-NB_CHEV_FILTER = 16
-NB_TIME_FILTER = 16
-TIME_STRIDES = 1
 
 def main():
     adj_mx = load_graph_data(ADJ_PATH)
