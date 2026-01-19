@@ -4,48 +4,54 @@ import torch.nn as nn
 from model import make_model
 from utils import load_traffic_data, load_graph_data, scaled_Laplacian, get_chebyshev_polynomials
 from config import *
-from splitData import split_dataset
+from torch_geometric.utils import k_hop_subgraph
+import numpy as np
 
 class ASTGCNClient(fl.client.NumPyClient):
     def __init__(self, cid, data_path, adj_path):
         self.device = DEVICE
 
-        adj = load_graph_data(adj_path)
+        adj = load_graph_data(ADJ_PATH)
         L = scaled_Laplacian(adj)
         cheb = get_chebyshev_polynomials(L, K)
         cheb = [torch.FloatTensor(c).to(self.device) for c in cheb]
-
-        train_loader, test_loader, _, _ = load_traffic_data(
-            data_path,
-            BATCH_SIZE,
-            LEN_INPUT,
-            NUM_FOR_PREDICT,
-            client_id=0,
-            num_clients=NUM_CLIENTS
-        )
-
-        for x, y in train_loader:
-            num_nodes_client = x.shape[2]
-            break
-
-        num_nodes_client = 228 # IZBRIŠI NAKON ISPRAVKA
 
         self.net = make_model(
             self.device, NB_BLOCK, IN_CHANNELS, K,
             NB_CHEV_FILTER, NB_TIME_FILTER,
             TIME_STRIDES, cheb,
-            NUM_FOR_PREDICT, LEN_INPUT, num_nodes_client
+            NUM_FOR_PREDICT, LEN_INPUT, NUM_NODES
         ).to(self.device)
 
-        self.train_loader = train_loader
-        self.test_loader = test_loader
+        # Load this client's local node ids
+        cln_nodes = np.load(f"data/client_{cid}/nodes.npy")
+        self.cln_nodes = torch.tensor(cln_nodes, dtype=torch.long).to(self.device)
+
+        # Build k-hop subgraph
+        edge_index = torch.tensor(adj.nonzero(), dtype=torch.long).to(self.device)
+
+        H = NB_BLOCK * (K - 1)
+
+        self.sub_nodes, self.sub_edge_index, self.node_map, _ = k_hop_subgraph(
+            node_idx=self.cln_nodes,
+            num_hops=H,
+            edge_index=edge_index,
+            relabel_nodes=True,
+            num_nodes=NUM_NODES
+        )
+
+
+        self.train_loader, self.test_loader, _, _ = load_traffic_data(
+            DATA_PATH,
+            BATCH_SIZE,
+            LEN_INPUT,
+            NUM_FOR_PREDICT,
+            client_id=int(cid),
+            num_clients=NUM_CLIENTS
+        )
+
         self.optimizer = torch.optim.Adam(self.net.parameters(), lr=LEARNING_RATE)
         self.criterion = nn.MSELoss()
-
-        num_samples = len(self.train_loader.dataset)
-        print(f"[DEBUG] Client {cid} loaded dataset: {num_nodes_client} nodes, {num_samples} samples")
-
-
 
     def get_parameters(self, config):
         return [v.cpu().numpy() for v in self.net.state_dict().values()]
@@ -63,7 +69,9 @@ class ASTGCNClient(fl.client.NumPyClient):
             x, y = x.to(self.device), y.to(self.device)
             self.optimizer.zero_grad()
             out = self.net(x).transpose(1, 2)
-            loss = self.criterion(out, y)
+            out_local = out[:, self.node_map, :]
+            y_local = y[:, self.cln_nodes, :]
+            loss = self.criterion(out_local, y_local)
             loss.backward()
             self.optimizer.step()
 
@@ -85,11 +93,9 @@ class ASTGCNClient(fl.client.NumPyClient):
 def main():
     import sys
 
-    split_dataset(base_dir="data")
-
     client_id = int(sys.argv[1])
-    client_data_path = f"data/client_{client_id}/vel.csv"
-    client_adj_path = f"data/client_{client_id}/adj.npz"
+    client_data_path = f"data/vel.csv"
+    client_adj_path = f"data/adj.npz"
 
     fl.client.start_numpy_client(
         server_address="127.0.0.1:8080",

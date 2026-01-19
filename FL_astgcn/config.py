@@ -3,6 +3,8 @@ import torch
 DATA_PATH = "data/vel.csv"                 # csv putanja do podataka
 ADJ_PATH = "data/adj.npz"                  # putanja do matrice susjedstva
 LOCATIONS_PATH = "data/locations-raw.csv"  # putanja do lokacija senzora
+CLOUDLET_LOC_JSON = "data/cloudlets.json"  # putanja do json datoteke s podacima o cloudlet lokacijama
+CLOUDLET_EXP = "experiment_2"              # ime eksperimenta za dohvat cloudlet podataka iz json datoteke
 
 DEVICE = torch.device("cuda" if torch.cuda.is_available() else "cpu")  
 
